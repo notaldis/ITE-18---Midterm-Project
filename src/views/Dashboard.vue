@@ -4,10 +4,11 @@ import { useRouter } from 'vue-router'
 import { useDataStore } from '../stores/data'
 import { modules } from '../data/schema'
 import { ArrowUpRight, ArrowRight, CircleAlert, Clock3, CheckCircle2, Wrench, Package, Truck, Plus, CalendarDays, Activity, MapPin, Users } from 'lucide-vue-next'
-import { getLocalRole, getRoleLabel, getRoleScope, scopedRecords } from '../auth'
+import { getLocalDisplayName, getLocalRole, getRoleLabel, getRoleScope, scopedRecords } from '../auth'
 const store = useDataStore(), router = useRouter()
 const role = computed(() => getLocalRole())
 const roleLabel = computed(() => getRoleLabel(role.value))
+const greetingName = computed(() => getLocalDisplayName() || roleLabel.value)
 const roleScope = computed(() => getRoleScope(store.records, role.value))
 const scopedEquipment = computed(() => scopedRecords(store.records, 'equipment', role.value))
 const scopedOrders = computed(() => scopedRecords(store.records, 'workorders', role.value))
@@ -17,6 +18,45 @@ const scopedLocations = computed(() => scopedRecords(store.records, 'locations',
 const operationalCount = computed(() => scopedEquipment.value.filter((equipment) =>
     store.records.statuses.find((status) => Number(status.Status_ID) === Number(equipment.Status_ID))?.StatusName === 'Operational',
 ).length)
+const equipmentStatusDistribution = computed(() => {
+    const counts = { operational: 0, maintenance: 0, decommissioned: 0, other: 0 }
+    scopedEquipment.value.forEach((equipment) => {
+        const status = store.records.statuses.find(
+            (item) => Number(item.Status_ID) === Number(equipment.Status_ID),
+        )?.StatusName
+        if (status === 'Operational') counts.operational += 1
+        else if (status === 'Under Maintenance') counts.maintenance += 1
+        else if (status === 'Decommissioned') counts.decommissioned += 1
+        else counts.other += 1
+    })
+    return counts
+})
+const equipmentStatusSegments = computed(() => {
+    const total = scopedEquipment.value.length
+    const segments = [
+        { label: 'Operational', value: equipmentStatusDistribution.value.operational, color: '#2f7d5a' },
+        { label: 'Under maintenance', value: equipmentStatusDistribution.value.maintenance, color: '#d6a03e' },
+        { label: 'Decommissioned', value: equipmentStatusDistribution.value.decommissioned, color: '#9ba8a1' },
+        { label: 'Other', value: equipmentStatusDistribution.value.other, color: '#8fa9be' },
+    ]
+    return segments.map((segment) => ({
+        ...segment,
+        percent: total ? Math.round(segment.value / total * 100) : 0,
+    }))
+})
+const equipmentPieStyle = computed(() => {
+    const total = scopedEquipment.value.length
+    if (!total) return { background: 'conic-gradient(#edf1ee 0 100%)' }
+    let cursor = 0
+    const stops = equipmentStatusSegments.value
+        .filter((segment) => segment.value > 0)
+        .map((segment) => {
+            const start = cursor
+            cursor += segment.value / total * 100
+            return `${segment.color} ${start}% ${cursor}%`
+        })
+    return { background: `conic-gradient(${stops.join(', ')})` }
+})
 const activeOrderCount = computed(() => scopedOrders.value.filter((order) => order.Status !== 'Resolved').length)
 const scopedLowStock = computed(() => scopedInventory.value.filter((item) =>
     Number(item.QuantityInStock) <= Number(item.ReorderLevel),
@@ -72,6 +112,7 @@ const periods = [
     { key: 'yearly', label: 'Yearly' },
 ]
 const activePeriod = ref('weekly')
+const activeFleetView = ref('utilization')
 const currentYear = new Date().getFullYear()
 const currentMonthIndex = new Date().getMonth()
 const currentMonthLabel = new Intl.DateTimeFormat(undefined, {
@@ -171,7 +212,8 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
 <template>
     <div class="page-heading">
         <div>
-            <h1>{{ role === 'administrator' ? 'Operations overview' : role === 'supervisor' ? 'Site operations' : 'Maintenance workspace' }}<span class="heading-period">.</span></h1>
+            <div class="eyebrow"><span class="eyebrow-line"></span>{{ roleLabel }}</div>
+            <h1>Hello, {{ greetingName }}<span class="heading-period">!</span></h1>
             <p class="page-subtitle">{{ roleSubtitle }}</p>
         </div>
         <div class="heading-actions">
@@ -205,6 +247,106 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
             </div>
         </div>
     </section>
+    <div class="dashboard-overview">
+    <section v-if="activeFleetView === 'utilization'" class="panel utilization-panel" aria-labelledby="utilization-title">
+        <div class="panel-header utilization-header">
+            <div>
+                <div class="utilization-title-row">
+                    <h2 id="utilization-title">Fleet utilization trend</h2>
+                    <span class="sample-badge">SAMPLE DATA</span>
+                </div>
+                <p>{{ activeSeries.description }}</p>
+            </div>
+            <div class="utilization-heading-actions">
+                <button class="fleet-view-button" type="button" @click="activeFleetView = 'status'">
+                    Fleet status <ArrowRight :size="14" />
+                </button>
+                <span class="sample-period">{{ activeSeries.range }}</span>
+                <div class="period-selector" role="group" aria-label="Chart time period">
+                    <button v-for="period in periods" :key="period.key" type="button" class="period-button"
+                        :class="{ active: activePeriod === period.key }"
+                        :aria-pressed="activePeriod === period.key"
+                        @click="activePeriod = period.key">{{ period.label }}</button>
+                </div>
+            </div>
+        </div>
+        <div class="utilization-content">
+            <div class="utilization-chart-wrap">
+                <div class="chart-legend"><span class="chart-legend-dot"></span> Equipment utilization</div>
+                <svg class="utilization-chart" viewBox="0 0 760 270" role="img"
+                    :aria-label="`Sample fleet utilization chart: ${activeSeries.description}, ranging from ${chartMinimum}% to ${chartMaximum}%`">
+                    <defs>
+                        <linearGradient id="utilization-fill" x1="0" x2="0" y1="0" y2="1">
+                            <stop offset="0%" stop-color="#88a4ad" stop-opacity=".35" />
+                            <stop offset="100%" stop-color="#88a4ad" stop-opacity=".02" />
+                        </linearGradient>
+                    </defs>
+                    <g v-for="tick in chartTicks" :key="tick">
+                        <line x1="54" x2="730" :y1="220 - tick * 2" :y2="220 - tick * 2"
+                            class="chart-grid-line" />
+                        <text x="42" :y="224 - tick * 2" text-anchor="end" class="chart-axis-label">{{ tick }}%</text>
+                    </g>
+                    <path :d="chartArea" fill="url(#utilization-fill)" />
+                    <path :d="chartLine" class="chart-trend-line" />
+                    <g v-for="(point, index) in chartPoints" :key="point.label">
+                        <circle :cx="point.x" :cy="point.y" r="5" class="chart-point">
+                            <title>{{ point.label }}: {{ point.value }}% utilization (sample)</title>
+                        </circle>
+                        <text v-if="activePeriod !== 'yearly' || index % 2 === 0" :x="point.x" y="250"
+                            text-anchor="middle" class="chart-axis-label">{{ point.label }}</text>
+                    </g>
+                </svg>
+            </div>
+            <aside class="utilization-summary" :aria-label="`${activePeriodLabel} sample chart summary`">
+                <div class="utilization-metric">
+                    <span>Latest sample · {{ latestSample.label }}</span>
+                    <strong>{{ latestSample.value }}<small>%</small></strong>
+                </div>
+                <div class="utilization-metric">
+                    <span>{{ activeSeries.averageLabel }}</span>
+                    <strong>{{ sampleAverage }}<small>%</small></strong>
+                </div>
+                <div class="utilization-change">
+                    <span>{{ activeSeries.changeLabel }}</span>
+                    <strong>{{ sampleChange > 0 ? '+' : '' }}{{ sampleChange }} pts</strong>
+                </div>
+            </aside>
+        </div>
+        <p class="sample-disclaimer">Illustrative mock data only. Dashboard totals above use records saved in this workspace.</p>
+    </section>
+    <section v-if="activeFleetView === 'status'" class="panel fleet-status-panel" aria-labelledby="fleet-status-title">
+        <div class="panel-header">
+            <div>
+                <h2 id="fleet-status-title">Fleet status</h2>
+                <p>Current equipment distribution from your workspace.</p>
+            </div>
+            <div class="fleet-status-actions">
+                <button class="fleet-view-button" type="button" @click="activeFleetView = 'utilization'">
+                    Fleet utilization <ArrowRight :size="14" />
+                </button>
+                <span class="fleet-status-total">{{ scopedEquipment.length }} units</span>
+            </div>
+        </div>
+        <div class="fleet-status-content">
+            <div class="fleet-pie-wrap">
+                <div class="fleet-pie" :style="equipmentPieStyle" role="img"
+                    :aria-label="`Fleet status pie chart with ${scopedEquipment.length} units`">
+                    <div class="fleet-pie-center">
+                        <strong>{{ scopedEquipment.length }}</strong>
+                        <span>Total units</span>
+                    </div>
+                </div>
+            </div>
+            <div class="fleet-status-legend">
+                <div v-for="segment in equipmentStatusSegments" :key="segment.label" class="fleet-status-item">
+                    <span class="fleet-status-dot" :style="{ background: segment.color }"></span>
+                    <span class="fleet-status-label">{{ segment.label }}</span>
+                    <strong>{{ segment.value }}</strong>
+                    <small>{{ segment.percent }}%</small>
+                </div>
+            </div>
+        </div>
+    </section>
     <div class="stats-grid">
         <article v-for="stat in dashboardStats" :key="stat.label" class="stat-card">
             <div class="stat-top"><span>{{ stat.label }}</span><span class="stat-icon" :class="stat.tone">
@@ -218,6 +360,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                 <i :style="{ width: Math.max(0, Math.min(stat.progress, 100)) + '%' }"></i>
             </div>
         </article>
+    </div>
     </div>
     <div class="dashboard-grid">
         <section class="panel orders-panel">
@@ -316,67 +459,4 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
             <div v-if="!siteOverview.length" class="empty-state">No sites are assigned to this sample supervisor.</div>
         </section>
     </div>
-    <section class="panel utilization-panel" aria-labelledby="utilization-title">
-        <div class="panel-header utilization-header">
-            <div>
-                <div class="utilization-title-row">
-                    <h2 id="utilization-title">Fleet utilization trend</h2>
-                    <span class="sample-badge">SAMPLE DATA</span>
-                </div>
-                <p>{{ activeSeries.description }}</p>
-            </div>
-            <div class="utilization-heading-actions">
-                <span class="sample-period">{{ activeSeries.range }}</span>
-                <div class="period-selector" role="group" aria-label="Chart time period">
-                    <button v-for="period in periods" :key="period.key" type="button" class="period-button"
-                        :class="{ active: activePeriod === period.key }"
-                        :aria-pressed="activePeriod === period.key"
-                        @click="activePeriod = period.key">{{ period.label }}</button>
-                </div>
-            </div>
-        </div>
-        <div class="utilization-content">
-            <div class="utilization-chart-wrap">
-                <div class="chart-legend"><span class="chart-legend-dot"></span> Equipment utilization</div>
-                <svg class="utilization-chart" viewBox="0 0 760 270" role="img"
-                    :aria-label="`Sample fleet utilization chart: ${activeSeries.description}, ranging from ${chartMinimum}% to ${chartMaximum}%`">
-                    <defs>
-                        <linearGradient id="utilization-fill" x1="0" x2="0" y1="0" y2="1">
-                            <stop offset="0%" stop-color="#88a4ad" stop-opacity=".35" />
-                            <stop offset="100%" stop-color="#88a4ad" stop-opacity=".02" />
-                        </linearGradient>
-                    </defs>
-                    <g v-for="tick in chartTicks" :key="tick">
-                        <line x1="54" x2="730" :y1="220 - tick * 2" :y2="220 - tick * 2"
-                            class="chart-grid-line" />
-                        <text x="42" :y="224 - tick * 2" text-anchor="end" class="chart-axis-label">{{ tick }}%</text>
-                    </g>
-                    <path :d="chartArea" fill="url(#utilization-fill)" />
-                    <path :d="chartLine" class="chart-trend-line" />
-                    <g v-for="(point, index) in chartPoints" :key="point.label">
-                        <circle :cx="point.x" :cy="point.y" r="5" class="chart-point">
-                            <title>{{ point.label }}: {{ point.value }}% utilization (sample)</title>
-                        </circle>
-                        <text v-if="activePeriod !== 'yearly' || index % 2 === 0" :x="point.x" y="250"
-                            text-anchor="middle" class="chart-axis-label">{{ point.label }}</text>
-                    </g>
-                </svg>
-            </div>
-            <aside class="utilization-summary" :aria-label="`${activePeriodLabel} sample chart summary`">
-                <div class="utilization-metric">
-                    <span>Latest sample · {{ latestSample.label }}</span>
-                    <strong>{{ latestSample.value }}<small>%</small></strong>
-                </div>
-                <div class="utilization-metric">
-                    <span>{{ activeSeries.averageLabel }}</span>
-                    <strong>{{ sampleAverage }}<small>%</small></strong>
-                </div>
-                <div class="utilization-change">
-                    <span>{{ activeSeries.changeLabel }}</span>
-                    <strong>{{ sampleChange > 0 ? '+' : '' }}{{ sampleChange }} pts</strong>
-                </div>
-            </aside>
-        </div>
-        <p class="sample-disclaimer">Illustrative mock data only. Dashboard totals above use records saved in this workspace.</p>
-    </section>
 </template>

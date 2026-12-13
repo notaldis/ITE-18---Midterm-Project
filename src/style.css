@@ -610,6 +610,21 @@ textarea:focus-visible {
   gap: 15px;
   margin-bottom: 21px;
 }
+.dashboard-overview {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin-bottom: 27px;
+}
+.dashboard-overview .stats-grid {
+  order: 1;
+  margin-bottom: 0;
+}
+.dashboard-overview .utilization-panel,
+.dashboard-overview .fleet-status-panel {
+  order: 2;
+  margin-top: 0;
+}
 .stat-card {
   background: #fff;
   border: 1px solid #e7ece8;
@@ -731,9 +746,17 @@ textarea:focus-visible {
 }
 .dashboard-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr);
+  grid-template-columns: 1fr;
   gap: 17px;
   margin-bottom: 27px;
+}
+.dashboard-grid .stock-panel .stock-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: 18px;
+}
+.dashboard-grid .stock-panel .stock-row {
+  border-bottom: 0;
 }
 .panel {
   background: #fff;
@@ -1259,15 +1282,15 @@ textarea:focus-visible {
   min-width: 0;
   table-layout: fixed;
 }
-.workorders-table th:nth-child(1) { width: 10%; }
-.workorders-table th:nth-child(2) { width: 15%; }
-.workorders-table th:nth-child(3) { width: 17%; }
+.workorders-table th:nth-child(1) { width: 9%; }
+.workorders-table th:nth-child(2) { width: 13%; }
+.workorders-table th:nth-child(3) { width: 15%; }
 .workorders-table th:nth-child(4) { width: 20%; }
-.workorders-table th:nth-child(5) { width: 10%; }
+.workorders-table th:nth-child(5) { width: 8%; }
 .workorders-table th:nth-child(6) { width: 8%; }
-.workorders-table th:nth-child(7) { width: 7%; }
-.workorders-table th:nth-child(8) { width: 7%; }
-.workorders-table th:nth-child(9) { width: 6%; }
+.workorders-table th:nth-child(7) { width: 10%; }
+.workorders-table th:nth-child(8) { width: 10%; }
+.workorders-table th:nth-child(9) { width: 7%; }
 .workorders-table th:nth-child(1),
 .workorders-table th:nth-child(2),
 .workorders-table th:nth-child(3) {
@@ -1286,6 +1309,15 @@ textarea:focus-visible {
   white-space: normal;
   overflow-wrap: anywhere;
   line-height: 1.45;
+}
+.workorders-table td:nth-child(7),
+.workorders-table td:nth-child(8) {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.workorders-table td:nth-child(9) {
+  padding-right: 8px;
+  padding-left: 8px;
 }
 .records-table th {
   height: 39px;
@@ -1811,6 +1843,9 @@ textarea:focus-visible {
   .dashboard-grid {
     grid-template-columns: 1fr;
   }
+  .dashboard-grid .stock-panel .stock-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .stock-list {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1959,6 +1994,15 @@ textarea:focus-visible {
   .stock-list {
     grid-template-columns: 1fr;
     padding: 0 13px;
+  }
+  .dashboard-grid .stock-panel .stock-list {
+    grid-template-columns: 1fr;
+  }
+  .dashboard-grid .stock-panel .stock-row {
+    border-bottom: 1px solid #eef2ef;
+  }
+  .dashboard-grid .stock-panel .stock-row:last-child {
+    border-bottom: 0;
   }
   .stock-row:nth-child(3) {
     border-bottom: 1px solid #eef2ef;
@@ -2685,6 +2729,27 @@ textarea:focus-visible {
   gap: 9px;
 }
 
+.fleet-view-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #d9e3dc;
+  border-radius: 7px;
+  color: #2f7d5a;
+  background: #f7fbf8;
+  font-size: 10px;
+  font-weight: 700;
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+
+.fleet-view-button:hover {
+  border-color: #b9d2c3;
+  background: #edf7f1;
+  transform: translateY(-1px);
+}
+
 .period-selector {
   display: inline-flex;
   gap: 2px;
@@ -2872,6 +2937,119 @@ textarea:focus-visible {
   line-height: 1.5;
 }
 
+.fleet-status-panel {
+  margin-top: 18px;
+  overflow: hidden;
+}
+
+.fleet-status-total {
+  padding: 6px 10px;
+  border-radius: 999px;
+  color: #2f7d5a;
+  background: #eaf5ef;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.fleet-status-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.fleet-status-content {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(240px, 1fr);
+  align-items: center;
+  gap: 38px;
+  padding: 24px 32px 28px;
+}
+
+.fleet-pie-wrap {
+  display: grid;
+  place-items: center;
+}
+
+.fleet-pie {
+  position: relative;
+  display: grid;
+  width: 210px;
+  height: 210px;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow:
+    0 18px 40px rgb(31 61 45 / 13%),
+    inset 0 0 0 1px rgb(255 255 255 / 70%);
+}
+
+.fleet-pie::before {
+  position: absolute;
+  inset: 28px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px #edf1ee;
+  content: "";
+}
+
+.fleet-pie-center {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.fleet-pie-center strong {
+  color: #26352e;
+  font: 700 30px Manrope, sans-serif;
+}
+
+.fleet-pie-center span {
+  color: #7b8981;
+  font-size: 10px;
+}
+
+.fleet-status-legend {
+  display: grid;
+  gap: 10px;
+}
+
+.fleet-status-item {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid #edf1ee;
+  border-radius: 10px;
+  background: #fbfcfb;
+}
+
+.fleet-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px rgb(47 125 90 / 8%);
+}
+
+.fleet-status-label {
+  color: #53645a;
+  font-size: 11px;
+}
+
+.fleet-status-item strong {
+  color: #26352e;
+  font-size: 13px;
+}
+
+.fleet-status-item small {
+  min-width: 36px;
+  color: #8a978f;
+  font-size: 10px;
+  text-align: right;
+}
+
 @media (max-width: 700px) {
   .utilization-header {
     flex-direction: column;
@@ -2879,6 +3057,11 @@ textarea:focus-visible {
   }
 
   .utilization-heading-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .fleet-status-actions {
     width: 100%;
     justify-content: space-between;
   }
@@ -2932,6 +3115,17 @@ textarea:focus-visible {
 
   .chart-axis-label {
     font-size: 18px;
+  }
+
+  .fleet-status-content {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    padding: 22px 16px 24px;
+  }
+
+  .fleet-pie {
+    width: 180px;
+    height: 180px;
   }
 
   .sample-disclaimer {
