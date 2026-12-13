@@ -376,6 +376,10 @@ async function verifyCurrentPassword(password) {
   }
 }
 
+export async function verifyLocalPassword(password) {
+  await verifyCurrentPassword(password);
+}
+
 export async function removeLocalAccount(email, password) {
   await verifyCurrentPassword(password);
   const normalizedEmail = normalizeEmail(email);
