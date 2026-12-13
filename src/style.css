@@ -342,6 +342,14 @@ textarea:focus-visible {
   background: #fff;
   box-shadow: 0 14px 34px rgb(30 54 40 / 18%);
 }
+.search-suggestions-label {
+  padding: 5px 10px 7px;
+  color: #89968f;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
 .search-suggestions button {
   display: flex;
   width: 100%;
@@ -857,20 +865,26 @@ textarea:focus-visible {
   border-radius: 50%;
   background: currentColor;
 }
-.status-operational,
-.status-resolved {
+.status-operational {
   background: #e9f7ef;
   color: #13804b;
+}
+.status-resolved {
+  background: #dff6ea;
+  color: #087a48;
 }
 .status-under-maintenance,
 .status-in-progress {
   background: #fff3dc;
   color: #a76b10;
 }
-.status-decommissioned,
-.status-on-hold {
+.status-decommissioned {
   background: #f0f1f1;
   color: #737e77;
+}
+.status-on-hold {
+  background: #eeeafd;
+  color: #7052bd;
 }
 .status-open {
   background: #eaf1ff;
@@ -1245,15 +1259,29 @@ textarea:focus-visible {
   min-width: 0;
   table-layout: fixed;
 }
-.workorders-table th:nth-child(1) { width: 7%; }
-.workorders-table th:nth-child(2) { width: 12%; }
-.workorders-table th:nth-child(3) { width: 15%; }
-.workorders-table th:nth-child(4) { width: 22%; }
+.workorders-table th:nth-child(1) { width: 10%; }
+.workorders-table th:nth-child(2) { width: 15%; }
+.workorders-table th:nth-child(3) { width: 17%; }
+.workorders-table th:nth-child(4) { width: 20%; }
 .workorders-table th:nth-child(5) { width: 10%; }
-.workorders-table th:nth-child(6) { width: 9%; }
-.workorders-table th:nth-child(7) { width: 9%; }
-.workorders-table th:nth-child(8) { width: 9%; }
-.workorders-table th:nth-child(9) { width: 7%; }
+.workorders-table th:nth-child(6) { width: 8%; }
+.workorders-table th:nth-child(7) { width: 7%; }
+.workorders-table th:nth-child(8) { width: 7%; }
+.workorders-table th:nth-child(9) { width: 6%; }
+.workorders-table th:nth-child(1),
+.workorders-table th:nth-child(2),
+.workorders-table th:nth-child(3) {
+  padding-right: 10px;
+  padding-left: 10px;
+  text-align: left;
+}
+.workorders-table th:nth-child(1) .table-sort,
+.workorders-table th:nth-child(2) .table-sort,
+.workorders-table th:nth-child(3) .table-sort {
+  justify-content: flex-start;
+  white-space: normal;
+  line-height: 1.25;
+}
 .workorders-table td:nth-child(4) {
   white-space: normal;
   overflow-wrap: anywhere;
@@ -1732,11 +1760,15 @@ textarea:focus-visible {
 @media (max-width: 900px) {
   .sidebar {
     transform: translateX(-100%);
-    transition: transform 0.25s;
+    opacity: 0;
+    transition:
+      transform 320ms cubic-bezier(.22, 1, .36, 1),
+      opacity 220ms ease;
     width: 258px;
   }
   .sidebar.sidebar-open {
     transform: translateX(0);
+    opacity: 1;
   }
   .main-area {
     margin-left: 0;
@@ -1747,6 +1779,14 @@ textarea:focus-visible {
     inset: 0;
     background: #0d21199c;
     z-index: 25;
+    opacity: 0;
+    animation: scrim-enter 220ms ease forwards;
+  }
+
+  @keyframes scrim-enter {
+    to {
+      opacity: 1;
+    }
   }
   .menu-btn,
   .close-mobile {
@@ -4840,6 +4880,22 @@ html.theme-dark .sidebar .nav-item:hover {
   transition-duration: 90ms;
 }
 
+.sidebar .nav-list .nav-item.nav-item-clicked {
+  animation: sidebar-item-click 280ms cubic-bezier(.22, 1, .36, 1);
+}
+
+@keyframes sidebar-item-click {
+  0% {
+    transform: translateX(4px) scale(1);
+  }
+  45% {
+    transform: translateX(6px) scale(.975);
+  }
+  100% {
+    transform: translateX(4px) scale(1);
+  }
+}
+
 html.theme-dark .summary-card,
 html.theme-dark .stat-card,
 html.theme-dark .module-summary {
@@ -4852,4 +4908,223 @@ html.theme-dark .stat-icon,
 html.theme-dark .module-icon,
 html.theme-dark .stock-item-icon {
   border: 1px solid #4f6f91;
+}
+
+/* Lightweight global motion system */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .shell-enter-active,
+  .shell-leave-active {
+    transition:
+      opacity 280ms ease,
+      transform 280ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .shell-enter-from,
+  .shell-leave-to {
+    opacity: 0;
+    transform: scale(.995);
+  }
+
+  .page-enter-active,
+  .page-leave-active {
+    transition:
+      opacity 220ms ease,
+      transform 220ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .page-enter-from {
+    opacity: 0;
+    transform: translateY(9px);
+  }
+
+  .page-leave-to {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  .page-enter-active .page-heading,
+  .page-enter-active .panel,
+  .page-enter-active .stat-card,
+  .page-enter-active .module-summary,
+  .page-enter-active .module-card,
+  .page-enter-active .summary-card,
+  .page-enter-active .data-note,
+  .page-enter-active .local-demo-notice {
+    animation: content-enter 420ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .page-enter-active .panel:nth-of-type(2),
+  .page-enter-active .stat-card:nth-child(2),
+  .page-enter-active .module-summary:nth-child(2),
+  .page-enter-active .summary-card:nth-child(2) {
+    animation-delay: 45ms;
+  }
+
+  .page-enter-active .panel:nth-of-type(3),
+  .page-enter-active .stat-card:nth-child(3),
+  .page-enter-active .module-summary:nth-child(3),
+  .page-enter-active .summary-card:nth-child(3) {
+    animation-delay: 90ms;
+  }
+
+  .page-enter-active .stat-card:nth-child(4),
+  .page-enter-active .summary-card:nth-child(4) {
+    animation-delay: 135ms;
+  }
+
+  .modal-backdrop {
+    animation: overlay-enter 180ms ease both;
+  }
+
+  .confirm-card,
+  .account-menu-popover,
+  .search-suggestions {
+    animation: popover-enter 220ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .data-table tbody tr,
+  .stock-row,
+  .activity-row {
+    transition:
+      background-color 180ms ease,
+      color 180ms ease;
+  }
+
+  input,
+  select,
+  textarea,
+  .global-search,
+  .table-search,
+  .form-field input,
+  .form-field select,
+  .form-field textarea {
+    transition:
+      border-color 180ms ease,
+      background-color 180ms ease,
+      box-shadow 180ms ease;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .stat-card,
+  .module-summary,
+  .module-card,
+  .summary-card,
+  .account-details {
+    transition:
+      transform 220ms cubic-bezier(.22, 1, .36, 1),
+      box-shadow 220ms ease,
+      border-color 220ms ease;
+  }
+
+  .stat-card:hover,
+  .module-summary:hover,
+  .module-card:hover,
+  .summary-card:hover,
+  .account-details:hover {
+    transform: translateY(-2px);
+  }
+
+  button:not(:disabled),
+  .account-menu-item,
+  .row-action,
+  .icon-action,
+  .page-btn,
+  .period-button,
+  .btn-primary,
+  .btn-secondary,
+  .btn-danger {
+    transition:
+      color 180ms ease,
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease,
+      transform 180ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  button:not(:disabled):hover,
+  .account-menu-item:hover,
+  .row-action:hover,
+  .icon-action:hover,
+  .page-btn:hover,
+  .period-button:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .btn-danger:hover {
+    transform: translateY(-1px);
+  }
+
+  button:not(:disabled):active,
+  .account-menu-item:active,
+  .row-action:active,
+  .icon-action:active,
+  .page-btn:active,
+  .period-button:active,
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-danger:active {
+    transform: translateY(0) scale(.97);
+    transition-duration: 90ms;
+  }
+}
+
+@keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes overlay-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .shell-enter-active,
+  .shell-leave-active,
+  .page-enter-active,
+  .page-leave-active,
+  .modal-backdrop,
+  .confirm-card,
+  .account-menu-popover,
+  .search-suggestions,
+  .page-enter-active .page-heading,
+  .page-enter-active .panel,
+  .page-enter-active .stat-card,
+  .page-enter-active .module-summary,
+  .page-enter-active .module-card,
+  .page-enter-active .summary-card,
+  .page-enter-active .data-note,
+  .page-enter-active .local-demo-notice {
+    animation: none !important;
+    transition-duration: .01ms !important;
+  }
 }

@@ -7,7 +7,6 @@ import {
   getRoleLabel,
   getSignInActivity,
   removeLocalAccount,
-  verifyLocalPassword,
 } from '../auth'
 
 const router = useRouter()
@@ -26,7 +25,7 @@ const signInActivity = ref(activity)
 const pendingRemoval = ref(null)
 const removalError = ref('')
 const removalPassword = ref('')
-const isRemoving = ref(false)
+const removingAccount = ref(false)
 const signInEnabledCount = computed(() =>
   members.value.filter((member) => member.canSignIn).length,
 )
@@ -59,25 +58,25 @@ function askToRemove(member) {
 }
 
 function cancelRemoval() {
-  if (isRemoving.value) return
   pendingRemoval.value = null
   removalError.value = ''
   removalPassword.value = ''
 }
 
 async function confirmRemoval() {
-  if (!pendingRemoval.value || isRemoving.value) return
+  if (!pendingRemoval.value) return
   removalError.value = ''
-  isRemoving.value = true
+  removingAccount.value = true
   try {
     const member = pendingRemoval.value
-    await verifyLocalPassword(removalPassword.value)
-    const { wasActive } = removeLocalAccount(member.email)
+    const { wasActive } = await removeLocalAccount(
+      member.email,
+      removalPassword.value,
+    )
     members.value = members.value.filter(
       (account) => account.email !== member.email,
     )
     pendingRemoval.value = null
-    removalPassword.value = ''
     if (wasActive) {
       await router.replace('/login')
     }
@@ -86,7 +85,7 @@ async function confirmRemoval() {
       ? error.message
       : 'Unable to remove this account.'
   } finally {
-    isRemoving.value = false
+    removingAccount.value = false
   }
 }
 </script>
@@ -207,45 +206,40 @@ async function confirmRemoval() {
   </div>
 
   <div v-if="pendingRemoval" class="modal-backdrop" @click.self="cancelRemoval">
-    <section class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="remove-account-title">
+    <form class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="remove-account-title" @submit.prevent="confirmRemoval">
       <div class="confirm-icon"><AlertTriangle :size="21" /></div>
       <h2 id="remove-account-title">Remove this account?</h2>
       <p>
         <strong>{{ pendingRemoval.displayName || pendingRemoval.email }}</strong>
         will no longer be able to sign in or access the workspace.
       </p>
-      <form @submit.prevent="confirmRemoval">
-        <div class="form-field removal-password-field">
-          <label for="removal-password">Confirm your password</label>
-          <input
-            id="removal-password"
-            v-model="removalPassword"
-            type="password"
-            name="password"
-            autocomplete="current-password"
-            required
-            :disabled="isRemoving"
-          />
-        </div>
-        <div v-if="removalError" class="data-note" role="alert">
-          <CircleAlert :size="16" /><span>{{ removalError }}</span>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-secondary" type="button" :disabled="isRemoving" @click="cancelRemoval">Cancel</button>
-          <button class="btn-danger" type="submit" :disabled="isRemoving">
-            <Trash2 :size="15" /> {{ isRemoving ? 'Verifying...' : 'Remove account' }}
-          </button>
-        </div>
-      </form>
-    </section>
+      <div class="form-field removal-password-field">
+        <label for="removal-password">Your password</label>
+        <input
+          id="removal-password"
+          v-model="removalPassword"
+          type="password"
+          name="removal-password"
+          autocomplete="current-password"
+          placeholder="Enter your password"
+          required
+          autofocus
+        />
+      </div>
+      <div v-if="removalError" class="data-note" role="alert">
+        <CircleAlert :size="16" /><span>{{ removalError }}</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" type="button" @click="cancelRemoval">Cancel</button>
+        <button class="btn-danger" type="submit" :disabled="removingAccount">
+          <Trash2 :size="15" /> {{ removingAccount ? 'Removing...' : 'Remove account' }}
+        </button>
+      </div>
+    </form>
   </div>
 </template>
 
 <style scoped>
-.removal-password-field {
-  margin-top: 18px;
-  text-align: left;
-}
 .administration-summary {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -313,6 +307,10 @@ async function confirmRemoval() {
 }
 .account-action-head {
   text-align: right;
+}
+.removal-password-field {
+  margin-top: 18px;
+  text-align: left;
 }
 .account-action-cell {
   text-align: right;

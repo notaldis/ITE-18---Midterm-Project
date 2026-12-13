@@ -2,6 +2,8 @@ const ACCESS_KEY = "mineops-local-access";
 const ROLE_KEY = "mineops-demo-role";
 const ACCOUNTS_KEY = "mineops-demo-accounts";
 const SIGN_IN_ACTIVITY_KEY = "mineops-sign-in-activity";
+const FIXED_ADMIN_EMAIL = "mineops@gmail.com";
+const FIXED_ADMIN_PASSWORD = "mineops2026";
 
 export const demoRoles = [
   {
@@ -21,20 +23,9 @@ export const demoRoles = [
   },
 ];
 
-export const registrationRoles = demoRoles.filter(
+export const signupRoles = demoRoles.filter(
   (role) => role.id !== "administrator",
 );
-
-export const demoAdminCredentials = Object.freeze({
-  email: "admin@example.com",
-  password: "admin",
-});
-
-const demoAdminAccount = Object.freeze({
-  email: demoAdminCredentials.email,
-  displayName: "Demo Administrator",
-  role: "administrator",
-});
 
 const roleModules = {
   administrator: null,
@@ -50,12 +41,6 @@ const roleEdits = {
 
 export function hasLocalAccess() {
   const email = normalizeEmail(sessionStorage.getItem(ACCESS_KEY));
-  if (
-    email === demoAdminCredentials.email &&
-    sessionStorage.getItem(ROLE_KEY) === "administrator"
-  ) {
-    return true;
-  }
   return Boolean(email) && readAccounts().some(
     (account) => normalizeEmail(account.email) === email,
   );
@@ -109,19 +94,6 @@ function equalHash(left, right) {
     difference |= left.charCodeAt(index) ^ right.charCodeAt(index);
   }
   return difference === 0;
-}
-
-async function verifyAccountPassword(account, password) {
-  if (
-    typeof account.salt !== "string" ||
-    typeof account.passwordHash !== "string"
-  ) {
-    throw new Error("This profile has no sign-in password yet.");
-  }
-  const candidate = await passwordHash(password, saltToBytes(account.salt));
-  if (!equalHash(candidate, account.passwordHash)) {
-    throw new Error("The password is incorrect.");
-  }
 }
 
 function persistAccounts(accounts) {
@@ -192,19 +164,17 @@ export async function createLocalAccount({
   if (password.length < 8) {
     throw new Error("Use a password with at least 8 characters.");
   }
-  if (!registrationRoles.some((item) => item.id === role)) {
-    throw new Error("Choose an available registration role.");
-  }
   if (!String(displayName || "").trim()) {
     throw new Error("Enter your name.");
   }
   if (String(recoveryAnswer || "").trim().length < 4) {
     throw new Error("Enter a recovery answer with at least 4 characters.");
   }
-  const accounts = readAccounts();
-  if (normalizedEmail === demoAdminCredentials.email) {
-    throw new Error("This email is reserved for the built-in demo administrator.");
+  if (!signupRoles.some((item) => item.id === role)) {
+    throw new Error("Choose a valid role.");
   }
+
+  const accounts = readAccounts();
   const existingIndex = accounts.findIndex(
     (account) => normalizeEmail(account.email) === normalizedEmail,
   );
@@ -301,12 +271,52 @@ export async function recoverLocalPassword({
 
 export async function signInLocalAccount(email, password) {
   const normalizedEmail = normalizeEmail(email);
-  if (normalizedEmail === demoAdminCredentials.email) {
-    if (password !== demoAdminCredentials.password) {
-      throw new Error("The password is incorrect.");
+  if (
+    normalizedEmail === FIXED_ADMIN_EMAIL &&
+    password === FIXED_ADMIN_PASSWORD
+  ) {
+    const accounts = readAccounts();
+    const existingIndex = accounts.findIndex(
+      (item) => normalizeEmail(item.email) === FIXED_ADMIN_EMAIL,
+    );
+    const existing = existingIndex >= 0 ? accounts[existingIndex] : null;
+    let account = existing;
+
+    if (
+      !existing ||
+      existing.role !== "administrator" ||
+      typeof existing.salt !== "string" ||
+      typeof existing.passwordHash !== "string" ||
+      !equalHash(
+        await passwordHash(password, saltToBytes(existing.salt)),
+        existing.passwordHash,
+      )
+    ) {
+      if (!globalThis.crypto?.subtle || !globalThis.crypto?.getRandomValues) {
+        throw new Error("Secure password hashing is unavailable in this browser.");
+      }
+      const salt = globalThis.crypto.getRandomValues(new Uint8Array(16));
+      const saltHex = Array.from(salt, (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+      account = {
+        ...(existing || {}),
+        email: FIXED_ADMIN_EMAIL,
+        displayName: String(existing?.displayName || "").trim()
+          || "MineOps Administrator",
+        role: "administrator",
+        salt: saltHex,
+        passwordHash: await passwordHash(password, salt),
+        createdAt: existing?.createdAt || new Date().toISOString(),
+      };
+      const updatedAccounts = [...accounts];
+      if (existingIndex >= 0) updatedAccounts[existingIndex] = account;
+      else updatedAccounts.push(account);
+      persistAccounts(updatedAccounts);
     }
-    recordSignIn(demoAdminAccount);
-    return demoAdminAccount;
+
+    recordSignIn(account);
+    return account;
   }
 
   const account = readAccounts().find(
@@ -348,7 +358,26 @@ export function getLocalAccountDirectory() {
     );
 }
 
-export function removeLocalAccount(email) {
+async function verifyCurrentPassword(password) {
+  const email = normalizeEmail(getLocalUser());
+  const account = readAccounts().find(
+    (item) => normalizeEmail(item.email) === email,
+  );
+  if (
+    !account ||
+    typeof account.salt !== "string" ||
+    typeof account.passwordHash !== "string"
+  ) {
+    throw new Error("Your current account has no sign-in password.");
+  }
+  const candidate = await passwordHash(password, saltToBytes(account.salt));
+  if (!equalHash(candidate, account.passwordHash)) {
+    throw new Error("The password is incorrect.");
+  }
+}
+
+export async function removeLocalAccount(email, password) {
+  await verifyCurrentPassword(password);
   const normalizedEmail = normalizeEmail(email);
   const accounts = readAccounts();
   const index = accounts.findIndex(
@@ -362,17 +391,6 @@ export function removeLocalAccount(email) {
   persistAccounts(accounts.filter((_, accountIndex) => accountIndex !== index));
   if (wasActive) leaveWorkspace();
   return { wasActive };
-}
-
-export async function verifyLocalPassword(password) {
-  const email = normalizeEmail(getLocalUser());
-  const account = readAccounts().find(
-    (item) => normalizeEmail(item.email) === email,
-  );
-  if (!account) {
-    throw new Error("Your signed-in account is no longer available.");
-  }
-  await verifyAccountPassword(account, password);
 }
 
 export function getSignInActivity() {
@@ -406,7 +424,13 @@ export async function changeLocalPassword(currentPassword, newPassword) {
     throw new Error("Create a local account before changing its password.");
   }
 
-  await verifyAccountPassword(accounts[index], currentPassword);
+  const currentHash = await passwordHash(
+    currentPassword,
+    saltToBytes(accounts[index].salt),
+  );
+  if (!equalHash(currentHash, accounts[index].passwordHash)) {
+    throw new Error("The current password is incorrect.");
+  }
   if (currentPassword === newPassword) {
     throw new Error("Choose a different password.");
   }

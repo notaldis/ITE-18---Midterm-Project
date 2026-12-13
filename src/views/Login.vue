@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertCircle, ArrowRight, Eye, EyeOff, KeyRound, LockKeyhole, Mail, UserRound } from 'lucide-vue-next'
-import { createLocalAccount, demoAdminCredentials, enterWorkspace, recoverLocalPassword, registrationRoles, signInLocalAccount } from '../auth'
+import { createLocalAccount, enterWorkspace, recoverLocalPassword, signInLocalAccount, signupRoles } from '../auth'
 
 const route = useRoute()
 const router = useRouter()
@@ -94,12 +94,6 @@ async function switchMode(nextMode) {
     },
   })
 }
-
-function fillDemoAdmin() {
-  email.value = demoAdminCredentials.email
-  password.value = demoAdminCredentials.password
-  formError.value = ''
-}
 </script>
 
 <template>
@@ -134,16 +128,6 @@ function fillDemoAdmin() {
           <h2>{{ mode === 'signup' ? 'Create your account' : mode === 'recover' ? 'Recover your password' : 'Welcome back' }}</h2>
           <p>{{ mode === 'signup' ? 'Set up your account to continue.' : mode === 'recover' ? 'Verify your recovery answer to set a new password.' : 'Sign in to your MineOps account.' }}</p>
         </div>
-
-        <aside v-if="mode === 'signin'" class="demo-account-note" aria-label="Demo administrator sign-in">
-          <div>
-            <strong>Demo administrator</strong>
-            <span>Work email: {{ demoAdminCredentials.email }}</span>
-            <span>Password: {{ demoAdminCredentials.password }}</span>
-          </div>
-          <button type="button" @click="fillDemoAdmin">Use demo account</button>
-          <small>Demo credentials are public and for presentation only.</small>
-        </aside>
 
         <form class="access-form" @submit.prevent="submit">
           <label v-if="mode === 'signup'" for="display-name">Full name</label>
@@ -207,7 +191,7 @@ function fillDemoAdmin() {
             <p class="account-type-help">Choose the role that best matches the user's responsibilities.</p>
             <div class="account-type-options">
               <label
-                v-for="role in registrationRoles"
+                v-for="role in signupRoles"
                 :key="role.id"
                 class="account-type-option"
                 :class="{ selected: selectedRole === role.id }"
@@ -414,52 +398,15 @@ function fillDemoAdmin() {
   font-size: 13px;
   line-height: 1.65;
 }
-.demo-account-note {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 5px 12px;
-  margin: -13px 0 20px;
-  padding: 12px;
-  border: 1px solid #d6e5f2;
-  border-radius: 10px;
-  background: #f5f9fd;
-  color: #52665a;
-  font-size: 10px;
-}
-.demo-account-note > div {
-  display: grid;
-  gap: 3px;
-}
-.demo-account-note strong {
-  margin-bottom: 2px;
-  color: #293a32;
-  font-size: 11px;
-}
-.demo-account-note button {
-  align-self: center;
-  padding: 7px 9px;
-  border: 1px solid #c7d9e9;
-  border-radius: 7px;
-  color: #286ba8;
-  background: #fff;
-  font-size: 10px;
-  font-weight: 650;
-}
-.demo-account-note button:hover {
-  background: #edf5fd;
-}
-.demo-account-note small {
-  grid-column: 1 / -1;
-  color: #78847d;
-  font-size: 9px;
-  line-height: 1.4;
-}
 .access-form { display: flex; flex-direction: column; }
 .access-form > label, .password-label > label {
   margin-bottom: 9px;
   color: #293a32;
   font-size: 12px;
   font-weight: 600;
+}
+.access-form > .access-input + label {
+  margin-top: 21px;
 }
 .access-input {
   display: flex;
@@ -754,7 +701,6 @@ html.theme-dark .access-form > label,
 html.theme-dark .password-label > label,
 html.theme-dark .account-type-group legend,
 html.theme-dark .account-type-copy strong,
-html.theme-dark .demo-account-note strong,
 html.theme-dark .account-mode-switch button {
   color: #ffffff;
 }
@@ -764,25 +710,17 @@ html.theme-dark .form-heading p,
 html.theme-dark .recovery-help,
 html.theme-dark .account-type-help,
 html.theme-dark .account-type-copy > span,
-html.theme-dark .demo-account-note,
-html.theme-dark .demo-account-note small,
 html.theme-dark .account-mode-switch,
 html.theme-dark .access-footer {
   color: #b6b3a4;
 }
 
 html.theme-dark .access-input,
-html.theme-dark .demo-account-note,
 html.theme-dark .account-type-option {
   border-color: #3e5982;
   color: #b6b3a4;
   background: #2b4869;
   box-shadow: inset 1px 1px 3px rgb(0 0 0 / 16%);
-}
-html.theme-dark .demo-account-note button {
-  border-color: #4a5a70;
-  color: #b8dbfa;
-  background: #28374d;
 }
 
 html.theme-dark .access-input:focus-within,
