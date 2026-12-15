@@ -210,7 +210,7 @@ function employeeName(id) {
 function priority(id) { return store.records.priorities.find(x => x.Priority_ID === Number(id))?.PriorityLevel || 'Normal' }
 </script>
 <template>
-    <div class="page-heading">
+    <div class="page-heading" v-reveal>
         <div>
             <div class="eyebrow"><span class="eyebrow-line"></span>{{ roleLabel }}</div>
             <h1>Hello, {{ greetingName }}<span class="heading-period">!</span></h1>
@@ -224,17 +224,17 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
             </button>
         </div>
     </div>
-    <div class="alert-banner" v-if="role !== 'supervisor' && scopedLowStock.length">
+    <div class="alert-banner" v-if="role !== 'supervisor' && scopedLowStock.length" v-reveal>
         <div class="alert-icon">
             <CircleAlert :size="19" />
         </div>
-        <div class="alert-copy"><strong>Inventory needs attention</strong><span>{{ scopedLowStock.length }} related items are at
+        <div class="alert-copy"><strong>Inventory needs attention</strong><span><span v-count-up="scopedLowStock.length">{{ scopedLowStock.length }}</span> related items are at
                 or below their reorder level. Review stock before the next shift.</span></div><button
             @click="router.push('/inventory')">Review inventory
             <ArrowRight :size="15" />
         </button>
     </div>
-    <section v-if="!hasRecords" class="panel workspace-start">
+    <section v-if="!hasRecords" class="panel workspace-start" v-reveal>
         <div class="workspace-start-icon"><MapPin :size="20" /></div>
         <div class="workspace-start-copy">
             <h2>Set up your workspace</h2>
@@ -248,7 +248,8 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
         </div>
     </section>
     <div class="dashboard-overview">
-    <section v-if="activeFleetView === 'utilization'" class="panel utilization-panel" aria-labelledby="utilization-title">
+    <Transition name="fleet-view" mode="out-in">
+    <section v-if="activeFleetView === 'utilization'" class="panel utilization-panel" aria-labelledby="utilization-title" v-reveal>
         <div class="panel-header utilization-header">
             <div>
                 <div class="utilization-title-row">
@@ -286,9 +287,10 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                             class="chart-grid-line" />
                         <text x="42" :y="224 - tick * 2" text-anchor="end" class="chart-axis-label">{{ tick }}%</text>
                     </g>
-                    <path :d="chartArea" fill="url(#utilization-fill)" />
-                    <path :d="chartLine" class="chart-trend-line" />
-                    <g v-for="(point, index) in chartPoints" :key="point.label">
+                    <path :key="`area-${activePeriod}`" :d="chartArea" class="chart-area" fill="url(#utilization-fill)" />
+                    <path :key="`line-${activePeriod}`" :d="chartLine" pathLength="1" class="chart-trend-line" />
+                    <g v-for="(point, index) in chartPoints" :key="`${activePeriod}-${point.label}`"
+                        class="chart-point-group" :style="{ '--fleet-item-index': index }">
                         <circle :cx="point.x" :cy="point.y" r="5" class="chart-point">
                             <title>{{ point.label }}: {{ point.value }}% utilization (sample)</title>
                         </circle>
@@ -300,21 +302,21 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
             <aside class="utilization-summary" :aria-label="`${activePeriodLabel} sample chart summary`">
                 <div class="utilization-metric">
                     <span>Latest sample · {{ latestSample.label }}</span>
-                    <strong>{{ latestSample.value }}<small>%</small></strong>
+                    <strong><span v-count-up="latestSample.value">{{ latestSample.value }}</span><small>%</small></strong>
                 </div>
                 <div class="utilization-metric">
                     <span>{{ activeSeries.averageLabel }}</span>
-                    <strong>{{ sampleAverage }}<small>%</small></strong>
+                    <strong><span v-count-up="sampleAverage">{{ sampleAverage }}</span><small>%</small></strong>
                 </div>
                 <div class="utilization-change">
                     <span>{{ activeSeries.changeLabel }}</span>
-                    <strong>{{ sampleChange > 0 ? '+' : '' }}{{ sampleChange }} pts</strong>
+                    <strong>{{ sampleChange < 0 ? '-' : sampleChange > 0 ? '+' : '' }}<span v-count-up="Math.abs(sampleChange)">{{ Math.abs(sampleChange) }}</span> pts</strong>
                 </div>
             </aside>
         </div>
         <p class="sample-disclaimer">Illustrative mock data only. Dashboard totals above use records saved in this workspace.</p>
     </section>
-    <section v-if="activeFleetView === 'status'" class="panel fleet-status-panel" aria-labelledby="fleet-status-title">
+    <section v-else class="panel fleet-status-panel" aria-labelledby="fleet-status-title" v-reveal>
         <div class="panel-header">
             <div>
                 <h2 id="fleet-status-title">Fleet status</h2>
@@ -324,7 +326,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                 <button class="fleet-view-button" type="button" @click="activeFleetView = 'utilization'">
                     Fleet utilization <ArrowRight :size="14" />
                 </button>
-                <span class="fleet-status-total">{{ scopedEquipment.length }} units</span>
+                <span class="fleet-status-total"><span v-count-up="scopedEquipment.length">{{ scopedEquipment.length }}</span> units</span>
             </div>
         </div>
         <div class="fleet-status-content">
@@ -332,27 +334,29 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                 <div class="fleet-pie" :style="equipmentPieStyle" role="img"
                     :aria-label="`Fleet status pie chart with ${scopedEquipment.length} units`">
                     <div class="fleet-pie-center">
-                        <strong>{{ scopedEquipment.length }}</strong>
+                        <strong v-count-up="scopedEquipment.length">{{ scopedEquipment.length }}</strong>
                         <span>Total units</span>
                     </div>
                 </div>
             </div>
             <div class="fleet-status-legend">
-                <div v-for="segment in equipmentStatusSegments" :key="segment.label" class="fleet-status-item">
+                <div v-for="(segment, index) in equipmentStatusSegments" :key="segment.label" class="fleet-status-item"
+                    :style="{ '--fleet-item-index': index }">
                     <span class="fleet-status-dot" :style="{ background: segment.color }"></span>
                     <span class="fleet-status-label">{{ segment.label }}</span>
-                    <strong>{{ segment.value }}</strong>
-                    <small>{{ segment.percent }}%</small>
+                    <strong v-count-up="segment.value">{{ segment.value }}</strong>
+                    <small><span v-count-up="segment.percent">{{ segment.percent }}</span>%</small>
                 </div>
             </div>
         </div>
     </section>
+    </Transition>
     <div class="stats-grid">
-        <article v-for="stat in dashboardStats" :key="stat.label" class="stat-card">
+        <article v-for="stat in dashboardStats" :key="stat.label" class="stat-card" v-reveal>
             <div class="stat-top"><span>{{ stat.label }}</span><span class="stat-icon" :class="stat.tone">
                     <component :is="statIcons[stat.icon]" :size="19" />
                 </span></div>
-            <div class="stat-value">{{ stat.value.toLocaleString() }}<span class="stat-unit">{{ stat.unit }}</span></div>
+            <div class="stat-value"><span v-count-up="stat.value">{{ stat.value.toLocaleString() }}</span><span class="stat-unit">{{ stat.unit }}</span></div>
             <div class="stat-bottom"><span :class="stat.tone === 'amber' ? 'stat-warning' : stat.tone === 'red' ? 'stat-danger' : 'stat-positive'">
                     <Activity :size="14" /> {{ stat.hint }}
                 </span><span class="stat-note">{{ stat.note }}</span></div>
@@ -363,7 +367,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
     </div>
     </div>
     <div class="dashboard-grid">
-        <section class="panel orders-panel">
+        <section class="panel orders-panel" v-reveal>
             <div class="panel-header">
                 <div>
                     <h2>{{ role === 'mechanic' ? 'My repair work orders' : role === 'supervisor' ? 'Assigned-site work orders' : 'Maintenance work orders' }}</h2>
@@ -401,12 +405,12 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                 </table>
             </div>
             <div v-if="!recentOrders.length" class="empty-state">No work orders yet.</div>
-            <div class="panel-footer"><span>Showing {{ recentOrders.length }} recent records</span><button
+            <div class="panel-footer"><span>Showing <span v-count-up="recentOrders.length">{{ recentOrders.length }}</span> recent records</span><button
                     class="text-action" @click="router.push('/workorders')">Open maintenance
                     <ArrowRight :size="14" />
                 </button></div>
         </section>
-        <section v-if="role !== 'supervisor'" class="panel stock-panel">
+        <section v-if="role !== 'supervisor'" class="panel stock-panel" v-reveal>
             <div class="panel-header">
                 <div>
                     <h2>{{ role === 'mechanic' ? 'Parts for assigned repairs' : 'Stock watch' }}</h2>
@@ -428,7 +432,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                                 :style="{ width: Math.min(item.QuantityInStock / Math.max(item.ReorderLevel * 2, 1) * 100, 100) + '%' }"></i>
                         </div>
                     </div>
-                    <div class="stock-quantity"><strong
+                    <div class="stock-quantity"><strong v-count-up="item.QuantityInStock"
                             :class="Number(item.QuantityInStock) <= Number(item.ReorderLevel) ? 'quantity-low' : ''">{{ item.QuantityInStock }}</strong><span>in
                             stock</span></div>
                 </div>
@@ -437,7 +441,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                 <ArrowRight :size="15" />
             </button>
         </section>
-        <section v-else class="panel stock-panel">
+        <section v-else class="panel stock-panel" v-reveal>
             <div class="panel-header">
                 <div>
                     <h2>Assigned sites</h2>
@@ -453,7 +457,7 @@ function priority(id) { return store.records.priorities.find(x => x.Priority_ID 
                     <div class="stock-item-info">
                         <strong>{{ site.LocationName }}</strong><span>{{ site.Type }}</span>
                     </div>
-                    <div class="stock-quantity"><strong>{{ site.available }}/{{ site.equipmentCount }}</strong><span>available</span></div>
+                    <div class="stock-quantity">                    <strong><span v-count-up="site.available">{{ site.available }}</span>/<span v-count-up="site.equipmentCount">{{ site.equipmentCount }}</span></strong><span>available</span></div>
                 </div>
             </div>
             <div v-if="!siteOverview.length" class="empty-state">No sites are assigned to this sample supervisor.</div>

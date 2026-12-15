@@ -151,13 +151,13 @@ function addAccount() {
         <button v-for="m in visibleModules" :key="m.key" class="nav-item" :class="{ active: route.params.module === m.key }"
           @click="navigateFromSidebar('/' + m.key, $event)">
           <component :is="icons[m.icon]" :size="18" /><span>{{ m.label }}</span><span
-            v-if="m.key === 'inventory' && visibleLowStockCount" class="nav-count">{{ visibleLowStockCount }}</span>
+            v-if="m.key === 'inventory' && visibleLowStockCount" v-count-up="visibleLowStockCount" class="nav-count">{{ visibleLowStockCount }}</span>
         </button>
         <div class="nav-label nav-label-spaced">WORKSPACE</div>
         <button v-if="canDeleteRecords(activeRole)" class="nav-item" :class="{ active: route.path === '/recently-deleted' }"
           @click="navigateFromSidebar('/recently-deleted', $event)">
           <Trash2 :size="18" /><span>Recently Deleted</span><span
-            v-if="store.deletedRecords.length" class="nav-count">{{ store.deletedRecords.length }}</span>
+            v-if="store.deletedRecords.length" v-count-up="store.deletedRecords.length" class="nav-count">{{ store.deletedRecords.length }}</span>
         </button>
         <button class="nav-item" :class="{ active: route.path === '/profile' }"
           @click="navigateFromSidebar('/profile', $event)">

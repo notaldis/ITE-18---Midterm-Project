@@ -115,24 +115,24 @@ async function confirmAction() {
 </script>
 
 <template>
-  <div class="page-heading">
+  <div class="page-heading" v-reveal>
     <div>
       <h1>Recently Deleted<span class="heading-period">.</span></h1>
       <p class="page-subtitle">Restore records removed from your workspace or permanently clear them.</p>
     </div>
-    <div class="deleted-total"><Trash2 :size="17" /> {{ store.deletedRecords.length }} archived</div>
+    <div class="deleted-total"><Trash2 :size="17" /> <span v-count-up="store.deletedRecords.length">{{ store.deletedRecords.length }}</span> archived</div>
   </div>
 
-  <div class="local-demo-notice" role="note">
+  <div class="local-demo-notice" role="note" v-reveal>
     <ShieldAlert :size="18" />
     <p><strong>Browser-only storage.</strong> Deleted records and activity history are saved in this browser. Access controls and activity logs are not enforced or stored by a server, and records are not automatically purged.</p>
   </div>
 
-  <section class="panel records-panel deleted-panel">
+  <section class="panel records-panel deleted-panel" v-reveal>
     <div class="records-toolbar">
       <div class="records-title">
         <h2>Archived records</h2>
-        <span class="record-count">{{ entries.length }}</span>
+        <span class="record-count" v-count-up="entries.length">{{ entries.length }}</span>
       </div>
       <label class="table-search">
         <Search :size="16" />
@@ -197,7 +197,7 @@ async function confirmAction() {
     </div>
   </section>
 
-  <section class="panel activity-panel">
+  <section class="panel activity-panel" v-reveal>
     <div class="panel-header">
       <div>
         <h2>Deletion activity</h2>

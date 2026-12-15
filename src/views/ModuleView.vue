@@ -48,6 +48,16 @@ watch(() => route.params.module, () => { query.value = ''; statusFilter.value = 
 watch([query, statusFilter], () => page.value = 1)
 watch([pages, page], () => { if (page.value > pages.value) page.value = pages.value })
 function fieldLabel(field) { return field.replaceAll('_', ' ').replace(/([a-z])([A-Z])/g, '$1 $2') }
+function employeeInitials(row) {
+    return [row.FirstName, row.LastName]
+        .filter(Boolean)
+        .map(name => String(name).trim().charAt(0))
+        .join('')
+        .toUpperCase() || 'U'
+}
+function employeeAvatarTone(row) {
+    return Math.abs(Number(row.Employee_ID) || 0) % 5
+}
 function ariaSort(field) { return sortField.value !== field ? 'none' : sortDirection.value === 'asc' ? 'ascending' : 'descending' }
 function toggleSort(field) {
     if (sortField.value === field) sortDirection.value = sortDirection.value === 'asc' ? 'desc' : 'asc'
@@ -130,7 +140,7 @@ function cellClass(field, value) { if (field === 'Status' || field === 'StatusNa
 function exportCsv() { const fields = visibleFields.value; const escape = v => '"' + String(v ?? '').replaceAll('"', '""') + '"'; const csv = [fields.map(escape).join(','), ...filtered.value.map(r => fields.map(f => escape(r[f])).join(','))].join('\n'); const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); const a = document.createElement('a'); a.href = url; a.download = `mineops-${moduleDef.value.key}.csv`; a.click(); URL.revokeObjectURL(url) }
 </script>
 <template>
-    <div class="page-heading module-heading">
+    <div class="page-heading module-heading" v-reveal>
         <div>
             <h1>{{ moduleDef.label }}<span class="heading-period">.</span></h1>
             <p class="page-subtitle">{{ moduleDef.description }}</p>
@@ -142,26 +152,26 @@ function exportCsv() { const fields = visibleFields.value; const escape = v => '
             </button></div>
     </div>
     <div class="module-summary-row">
-        <div class="module-summary"><span class="summary-icon">
+        <div class="module-summary" v-reveal><span class="summary-icon summary-icon-green">
                 <PackageOpen :size="18" />
             </span>
-            <div><span>Total records</span><strong>{{ rows.length }}</strong></div>
+            <div><span>Total records</span><strong v-count-up="rows.length">{{ rows.length }}</strong></div>
         </div>
-        <div class="module-summary"><span class="summary-icon summary-green">
+        <div class="module-summary" v-reveal><span class="summary-icon summary-icon-blue">
                 <CheckCircle2 :size="18" />
             </span>
-            <div><span>Matching records</span><strong>{{ filtered.length }}</strong></div>
+            <div><span>Matching records</span><strong v-count-up="filtered.length">{{ filtered.length }}</strong></div>
         </div>
-        <div class="module-summary"><span class="summary-icon summary-blue">
+        <div class="module-summary" v-reveal><span class="summary-icon summary-icon-amber">
                 <SlidersHorizontal :size="18" />
             </span>
             <div><span>Current view</span><strong>{{ moduleDef.label }}</strong></div>
         </div>
     </div>
-    <section class="panel records-panel">
+    <section class="panel records-panel" v-reveal>
         <div class="records-toolbar">
             <div class="records-title">
-                <h2>{{ moduleDef.label }} records</h2><span class="record-count">{{ filtered.length }}</span>
+                <h2>{{ moduleDef.label }} records</h2><span class="record-count" v-count-up="filtered.length">{{ filtered.length }}</span>
             </div>
             <div class="toolbar-controls" :class="{ 'has-filter': ['statuses', 'workorders'].includes(moduleDef.key) }"><label class="table-search">
                     <Search :size="16" /><input v-model="query" placeholder="Search records..."
@@ -207,7 +217,10 @@ function exportCsv() { const fields = visibleFields.value; const escape = v => '
                 <tbody>
                     <tr v-for="row in paged" :key="rowKey(row)">
                         <td v-for="field in visibleFields" :key="field" :data-label="fieldLabel(field)"><span
-                                v-if="field === 'Status' || field === 'StatusName' || field === 'PriorityLevel'"
+                                v-if="moduleDef.key === 'employees' && field === 'FirstName'"
+                                class="employee-cell"><span class="employee-avatar"
+                                    :class="`employee-avatar-${employeeAvatarTone(row)}`" aria-hidden="true">{{ employeeInitials(row) }}</span>{{ display(field, row[field]) || '—' }}</span><span
+                                v-else-if="field === 'Status' || field === 'StatusName' || field === 'PriorityLevel'"
                                 class="status-tag"
                                 :class="field === 'PriorityLevel' ? 'priority-tag priority-' + String(row[field]).toLowerCase() : 'status-' + String(row[field]).toLowerCase().replaceAll(' ', '-')"><i
                                     v-if="field !== 'PriorityLevel'"></i>{{ display(field, row[field]) }}</span><span

@@ -752,7 +752,7 @@ textarea:focus-visible {
 }
 .dashboard-grid .stock-panel .stock-list {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   column-gap: 18px;
 }
 .dashboard-grid .stock-panel .stock-row {
@@ -839,6 +839,53 @@ textarea:focus-visible {
   color: #53635a;
   vertical-align: middle;
   max-width: 200px;
+}
+.employee-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 30px;
+  color: #35473b;
+  font-weight: 600;
+}
+.employee-avatar {
+  display: inline-grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid #d5e4f0;
+  border-radius: 50%;
+  background: linear-gradient(145deg, #f3f8fd, #e1edf8);
+  color: #356b9b;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.employee-avatar-0 {
+  border-color: #d5e4f0;
+  background: linear-gradient(145deg, #f3f8fd, #e1edf8);
+  color: #356b9b;
+}
+.employee-avatar-1 {
+  border-color: #d3eadb;
+  background: linear-gradient(145deg, #f0faf3, #dcefe1);
+  color: #28774c;
+}
+.employee-avatar-2 {
+  border-color: #f0dfbd;
+  background: linear-gradient(145deg, #fff8e9, #f5e7c9);
+  color: #94651a;
+}
+.employee-avatar-3 {
+  border-color: #e5d7ed;
+  background: linear-gradient(145deg, #faf3fd, #ecdef3);
+  color: #805397;
+}
+.employee-avatar-4 {
+  border-color: #cfe7e5;
+  background: linear-gradient(145deg, #eff9f8, #d9eeec);
+  color: #287c76;
 }
 .data-table tbody tr:last-child td {
   border-bottom: 0;
@@ -998,6 +1045,7 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  flex-shrink: 0;
 }
 .stock-quantity strong {
   font:
@@ -3663,17 +3711,60 @@ textarea:focus-visible {
 }
 
 .stat-icon.green,
+.summary-icon-green,
+.module-color-0 {
+  color: #16814e;
+  background: linear-gradient(145deg, #eef9f2, #d7efdf);
+}
+
 .stat-icon.blue,
-.summary-icon,
-.summary-green,
-.summary-blue,
+.summary-icon-blue,
 .workspace-start-icon,
-.module-color-0,
-.module-color-2,
+.module-color-2 {
+  color: #4779bd;
+  background: linear-gradient(145deg, #f0f6ff, #dceafa);
+}
+
+.stat-icon.amber,
+.summary-icon-amber,
+.module-color-1 {
+  color: #a86e18;
+  background: linear-gradient(145deg, #fff8e9, #f8e8c5);
+}
+
+.stat-icon.red {
+  color: #c45142;
+  background: linear-gradient(145deg, #fff2ef, #f8ddd8);
+}
+
+.module-color-3 {
+  color: #8a60a5;
+  background: linear-gradient(145deg, #f8f0fc, #eaddf2);
+}
+
 .module-color-4 {
-  color: #3979ad;
-  background: linear-gradient(145deg, #eaf5ff, #dcecf9);
-  box-shadow: inset 2px 2px 5px rgb(255 255 255 / 88%), 2px 3px 6px rgb(57 110 157 / 8%);
+  color: #318b85;
+  background: linear-gradient(145deg, #eef9f8, #d9eeec);
+}
+
+.administration-summary .summary-card .summary-icon {
+  color: #8a60a5;
+  background: linear-gradient(145deg, #f8f0fc, #eaddf2);
+}
+
+.administration-summary .summary-card .summary-icon.green {
+  color: #16814e;
+  background: linear-gradient(145deg, #eef9f2, #d7efdf);
+}
+
+.administration-summary .summary-card .summary-icon.amber {
+  color: #a86e18;
+  background: linear-gradient(145deg, #fff8e9, #f8e8c5);
+}
+
+.administration-summary .summary-card .summary-icon.blue {
+  color: #4779bd;
+  background: linear-gradient(145deg, #f0f6ff, #dceafa);
 }
 
 .heading-period,
@@ -4903,6 +4994,18 @@ html.theme-dark .stat-icon.blue svg {
   color: #93c9f5 !important;
 }
 
+html.theme-dark .module-summary .summary-icon-green svg {
+  color: #72d6ac !important;
+}
+
+html.theme-dark .module-summary .summary-icon-blue svg {
+  color: #93c9f5 !important;
+}
+
+html.theme-dark .module-summary .summary-icon-amber svg {
+  color: #f1c96f !important;
+}
+
 html.theme-dark .empty-icon svg,
 html.theme-dark .confirm-icon svg,
 html.theme-dark .permission-icon svg {
@@ -5126,8 +5229,62 @@ html {
   .page-enter-active,
   .page-leave-active {
     transition:
-      opacity 220ms ease,
-      transform 220ms cubic-bezier(.22, 1, .36, 1);
+      opacity 300ms ease,
+      transform 300ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .scroll-reveal {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 480ms ease,
+      transform 480ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .scroll-reveal.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .fleet-view-enter-active,
+  .fleet-view-leave-active {
+    transition:
+      opacity 260ms ease,
+      transform 260ms cubic-bezier(.22, 1, .36, 1);
+  }
+
+  .fleet-view-enter-from,
+  .fleet-view-leave-to,
+  .fleet-view-enter-from.scroll-reveal.is-visible,
+  .fleet-view-leave-to.scroll-reveal.is-visible {
+    opacity: 0;
+    transform: translateY(10px) scale(.99);
+  }
+
+  .chart-area {
+    animation: fleet-area-enter 850ms ease both;
+  }
+
+  .chart-trend-line {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: fleet-line-draw 950ms cubic-bezier(.22, 1, .36, 1) forwards;
+  }
+
+  .chart-point-group .chart-point {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: fleet-point-enter 360ms cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(var(--fleet-item-index, 0) * 65ms);
+  }
+
+  .fleet-pie {
+    animation: fleet-pie-enter 760ms cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .fleet-status-item {
+    animation: fleet-item-enter 420ms cubic-bezier(.22, 1, .36, 1) both;
+    animation-delay: calc(var(--fleet-item-index, 0) * 65ms);
   }
 
   .page-enter-from {
@@ -5267,6 +5424,54 @@ html {
 }
 
 @keyframes content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fleet-area-enter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fleet-line-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes fleet-point-enter {
+  from {
+    opacity: 0;
+    transform: scale(.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fleet-pie-enter {
+  from {
+    opacity: .35;
+    transform: rotate(-35deg) scale(.82);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+
+@keyframes fleet-item-enter {
   from {
     opacity: 0;
     transform: translateY(8px);

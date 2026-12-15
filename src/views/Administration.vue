@@ -91,7 +91,7 @@ async function confirmRemoval() {
 </script>
 
 <template>
-  <div class="page-heading">
+  <div class="page-heading" v-reveal>
     <div>
       <h1>Member access<span class="heading-period">.</span></h1>
       <p class="page-subtitle">Review who can sign in and track successful website sign-ins.</p>
@@ -104,25 +104,25 @@ async function confirmRemoval() {
   </div>
 
   <div class="administration-summary">
-    <section class="summary-card">
+    <section class="summary-card" v-reveal>
       <span class="summary-icon"><Users :size="19" /></span>
-      <div><strong>{{ members.length }}</strong><span>Registered members</span></div>
+      <div><strong v-count-up="members.length">{{ members.length }}</strong><span>Registered members</span></div>
     </section>
-    <section class="summary-card">
+    <section class="summary-card" v-reveal>
       <span class="summary-icon green"><KeyRound :size="19" /></span>
-      <div><strong>{{ signInEnabledCount }}</strong><span>Can sign in</span></div>
+      <div><strong v-count-up="signInEnabledCount">{{ signInEnabledCount }}</strong><span>Can sign in</span></div>
     </section>
-    <section class="summary-card">
+    <section class="summary-card" v-reveal>
       <span class="summary-icon amber"><Clock3 :size="19" /></span>
-      <div><strong>{{ signInCount }}</strong><span>Recorded sign-ins</span></div>
+      <div><strong v-count-up="signInCount">{{ signInCount }}</strong><span>Recorded sign-ins</span></div>
     </section>
-    <section class="summary-card">
+    <section class="summary-card" v-reveal>
       <span class="summary-icon blue"><ShieldCheck :size="19" /></span>
       <div><strong>{{ currentMember }}</strong><span>Latest sign-in</span></div>
     </section>
   </div>
 
-  <section class="panel administration-panel">
+  <section class="panel administration-panel" v-reveal>
     <div class="panel-header">
       <div>
         <h2>Member accounts</h2>
