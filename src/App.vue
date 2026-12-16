@@ -128,7 +128,7 @@ function addAccount() {
 </script>
 <template>
   <Transition name="shell" mode="out-in">
-    <RouterView v-if="route.path === '/login'" :key="route.fullPath" />
+    <RouterView v-if="route.path === '/login' || route.path === '/welcome'" :key="route.fullPath" />
     <div v-else class="app-shell">
     <aside class="sidebar" :class="{ 'sidebar-open': mobileOpen }">
       <div class="brand">

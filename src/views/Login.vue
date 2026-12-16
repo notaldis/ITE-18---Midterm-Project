@@ -75,7 +75,10 @@ async function submit() {
       && !route.query.redirect.startsWith('//')
       ? route.query.redirect
       : '/dashboard'
-    await router.replace(redirect)
+    await router.replace({
+      name: 'welcome',
+      query: { redirect },
+    })
   } catch (error) {
     console.error('Unable to continue account access.', error)
     formError.value = error instanceof Error ? error.message : 'Unable to continue. Try again.'
